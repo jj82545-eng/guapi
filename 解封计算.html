@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>冒险岛 - 创世解封计算器</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome图标 -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 自定义配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            // 冒险岛主题色
+            maple: {
+              blue: '#1E3A8A',
+              darkBlue: '#0F172A',
+              purple: '#7E22CE',
+              pink: '#DB2777',
+              gold: '#D4AF37',
+              green: '#10B981',
+              gray: '#64748B'
+            },
+            // 难度颜色
+            easy: '#10B981',    // 简单(E) - 绿色
+            normal: '#3B82F6',  // 普通(N) - 蓝色
+            hard: '#DB2777'     // 困难(H) - 红色
+          },
+          fontFamily: {
+            maple: ['"Trebuchet MS"', 'Helvetica', 'Arial', 'sans-serif']
+          },
+          boxShadow: {
+            'maple': '0 4px 20px rgba(30, 58, 138, 0.3)',
+            'maple-hover': '0 8px 30px rgba(30, 58, 138, 0.5)'
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+      .card-hover {
+        transition: all 0.3s ease;
+      }
+      .card-hover:hover {
+        transform: translateY(-5px);
+      }
+      .bg-glass {
+        background: rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(8px);
+      }
+    }
+  </style>
+  
+  <style>
+    body {
+      background-image: url('https://picsum.photos/id/1/1920/1080');
+      background-size: cover;
+      background-attachment: fixed;
+      background-position: center;
+      background-blend-mode: overlay;
+    }
+    
+    /* 滚动条美化 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(30, 58, 138, 0.1);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(126, 34, 206, 0.5);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(126, 34, 206, 0.8);
+    }
+    
+    /* 动画效果 */
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+    .animate-pulse-slow {
+      animation: pulse 3s ease-in-out infinite;
+    }
+    
+    /* 老黑特殊标记 */
+    .boss-oldblack {
+      position: relative;
+    }
+    .boss-oldblack::after {
+      content: '月刷新';
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: rgba(219, 39, 119, 0.8);
+      color: white;
+      font-size: 10px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      margin-top: -5px;
+      margin-right: -5px;
+    }
+    
+    /* 日期显示样式 */
+    .date-highlight {
+      background: linear-gradient(120deg, rgba(212, 175, 55, 0.2), rgba(126, 34, 206, 0.2));
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: inline-block;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body class="font-maple bg-maple-darkBlue text-gray-100 min-h-screen">
+  <!-- 页面遮罩 -->
+  <div class="fixed inset-0 bg-maple-darkBlue/70 z-0"></div>
+  
+  <!-- 页面容器 -->
+  <div class="container mx-auto px-4 py-8 relative z-10 max-w-7xl">
+    <!-- 标题区域 -->
+    <header class="text-center mb-12">
+      <h1 class="text-[clamp(2rem,5vw,3.5rem)] font-bold text-maple-gold text-shadow mb-4 animate-pulse-slow">
+        <i class="fa fa-crosshairs mr-3"></i>创世解封计算器
+      </h1>
+      <p class="text-gray-300 text-[clamp(1rem,2vw,1.2rem)] max-w-3xl mx-auto">
+        精确计算创世武器解封所需时间，根据BOSS挑战、组队人数和难度配置，优化你的解封计划
+      </p>
+    </header>
+    
+    <!-- 模式切换 -->
+    <div class="flex justify-center mb-10">
+      <div class="bg-maple-blue/30 rounded-full p-1 inline-flex shadow-maple">
+        <button id="normalMode" class="mode-btn px-6 py-2 rounded-full bg-maple-blue text-white font-medium transition-all duration-300 active">
+          <i class="fa fa-clock-o mr-2"></i>普通解封
+        </button>
+        <button id="acceleratedMode" class="mode-btn px-6 py-2 rounded-full bg-transparent text-gray-300 font-medium transition-all duration-300">
+          <i class="fa fa-bolt mr-2"></i>加速解封 (×3)
+        </button>
+      </div>
+    </div>
+    
+    <!-- 快速设置区域 -->
+    <section class="bg-glass rounded-xl p-6 mb-10 shadow-maple">
+      <h2 class="text-2xl font-bold text-maple-gold mb-6 flex items-center">
+        <i class="fa fa-magic mr-3"></i>快速设置
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 人数快速设置 -->
+        <div class="bg-maple-blue/20 rounded-lg p-5 card-hover">
+          <h3 class="text-xl font-semibold mb-4 text-blue-300">组队人数</h3>
+          <div class="flex flex-wrap gap-3">
+            <button class="quick-set-btn px-4 py-2 rounded-lg bg-maple-blue hover:bg-maple-blue/80 transition-all" data-type="party" data-value="1">
+              1人 ( solo )
+            </button>
+            <button class="quick-set-btn px-4 py-2 rounded-lg bg-maple-blue hover:bg-maple-blue/80 transition-all" data-type="party" data-value="2">
+              2人组队
+            </button>
+            <button class="quick-set-btn px-4 py-2 rounded-lg bg-maple-blue hover:bg-maple-blue/80 transition-all" data-type="party" data-value="4">
+              4人组队
+            </button>
+            <button class="quick-set-btn px-4 py-2 rounded-lg bg-maple-blue hover:bg-maple-blue/80 transition-all" data-type="party" data-value="6">
+              6人满队
+            </button>
+          </div>
+        </div>
+        
+        <!-- 难度快速设置 -->
+        <div class="bg-maple-purple/20 rounded-lg p-5 card-hover">
+          <h3 class="text-xl font-semibold mb-4 text-purple-300">挑战难度</h3>
+          <div class="flex flex-wrap gap-3">
+            <button class="quick-set-btn px-4 py-2 rounded-lg bg-easy hover:bg-easy/80 transition-all" data-type="difficulty" data-value="easy">
+              全部简单 (E)
+            </button>
+            <button class="quick-set-btn px-4 py-2 rounded-lg bg-normal hover:bg-normal/80 transition-all" data-type="difficulty" data-value="normal">
+              全部普通 (N)
+            </button>
+            <button class="quick-set-btn px-4 py-2 rounded-lg bg-hard hover:bg-hard/80 transition-all" data-type="difficulty" data-value="hard">
+              全部困难 (H)
+            </button>
+            <button class="quick-set-btn px-4 py-2 rounded-lg bg-maple-gray hover:bg-maple-gray/80 transition-all" data-type="difficulty" data-value="reset">
+              重置选择
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- BOSS列表区域 -->
+    <section class="bg-glass rounded-xl p-6 mb-10 shadow-maple overflow-hidden">
+      <h2 class="text-2xl font-bold text-maple-gold mb-6 flex items-center">
+        <i class="fa fa-dragon mr-3"></i>Boss挑战配置
+      </h2>
+      
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[800px] border-collapse">
+          <thead>
+            <tr class="bg-maple-blue/30 text-left">
+              <th class="p-4 rounded-l-lg">BOSS名称</th>
+              <th class="p-4">基础能量</th>
+              <th class="p-4">重置时间</th>
+              <th class="p-4">难度选择</th>
+              <th class="p-4">组队人数</th>
+              <th class="p-4 rounded-r-lg text-center">可获取能量（单次）</th>
+            </tr>
+          </thead>
+          <tbody id="bossTableBody">
+            <!-- BOSS数据将通过JS动态生成 -->
+          </tbody>
+        </table>
+      </div>
+      
+      <div class="mt-4 text-sm text-gray-400">
+        <i class="fa fa-info-circle text-maple-gold mr-1"></i> 注：老黑为每月刷新一次，能量按单次挑战计算，不计入每周能量收益
+      </div>
+    </section>
+    
+    <!-- 进度跟踪区域 -->
+    <section class="bg-glass rounded-xl p-6 mb-10 shadow-maple">
+      <h2 class="text-2xl font-bold text-maple-gold mb-6 flex items-center">
+        <i class="fa fa-tasks mr-3"></i>解封进度跟踪
+      </h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <!-- 阶段进度卡片 -->
+        <div class="phase-card bg-maple-blue/20 rounded-lg p-4 card-hover" data-phase="1" data-required="500">
+          <h3 class="font-semibold text-blue-300 mb-2">阶段1：狮子王</h3>
+          <div class="text-sm text-gray-400 mb-3">需求：500能量</div>
+          <div class="flex items-center mb-2">
+            <input type="number" class="phase-progress w-full bg-maple-darkBlue/50 border border-maple-blue/50 rounded-l-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maple-gold" placeholder="已完成" min="0" max="500">
+            <span class="bg-maple-blue px-3 py-2 rounded-r-lg text-sm">/500</span>
+          </div>
+          <div class="w-full bg-gray-700/50 rounded-full h-2.5">
+            <div class="phase-bar bg-maple-green h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        
+        <div class="phase-card bg-maple-blue/20 rounded-lg p-4 card-hover" data-phase="2" data-required="500">
+          <h3 class="font-semibold text-blue-300 mb-2">阶段2：阿卡</h3>
+          <div class="text-sm text-gray-400 mb-3">需求：500能量</div>
+          <div class="flex items-center mb-2">
+            <input type="number" class="phase-progress w-full bg-maple-darkBlue/50 border border-maple-blue/50 rounded-l-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maple-gold" placeholder="已完成" min="0" max="500">
+            <span class="bg-maple-blue px-3 py-2 rounded-r-lg text-sm">/500</span>
+          </div>
+          <div class="w-full bg-gray-700/50 rounded-full h-2.5">
+            <div class="phase-bar bg-maple-green h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        
+        <div class="phase-card bg-maple-blue/20 rounded-lg p-4 card-hover" data-phase="3" data-required="500">
+          <h3 class="font-semibold text-blue-300 mb-2">阶段3：老麦</h3>
+          <div class="text-sm text-gray-400 mb-3">需求：500能量</div>
+          <div class="flex items-center mb-2">
+            <input type="number" class="phase-progress w-full bg-maple-darkBlue/50 border border-maple-blue/50 rounded-l-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maple-gold" placeholder="已完成" min="0" max="500">
+            <span class="bg-maple-blue px-3 py-2 rounded-r-lg text-sm">/500</span>
+          </div>
+          <div class="w-full bg-gray-700/50 rounded-full h-2.5">
+            <div class="phase-bar bg-maple-green h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        
+        <div class="phase-card bg-maple-blue/20 rounded-lg p-4 card-hover" data-phase="4" data-required="1000">
+          <h3 class="font-semibold text-blue-300 mb-2">阶段4：斯乌</h3>
+          <div class="text-sm text-gray-400 mb-3">需求：1000能量</div>
+          <div class="flex items-center mb-2">
+            <input type="number" class="phase-progress w-full bg-maple-darkBlue/50 border border-maple-blue/50 rounded-l-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maple-gold" placeholder="已完成" min="0" max="1000">
+            <span class="bg-maple-blue px-3 py-2 rounded-r-lg text-sm">/1000</span>
+          </div>
+          <div class="w-full bg-gray-700/50 rounded-full h-2.5">
+            <div class="phase-bar bg-maple-green h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        
+        <div class="phase-card bg-maple-purple/20 rounded-lg p-4 card-hover" data-phase="5" data-required="1000">
+          <h3 class="font-semibold text-purple-300 mb-2">阶段5：戴米安</h3>
+          <div class="text-sm text-gray-400 mb-3">需求：1000能量</div>
+          <div class="flex items-center mb-2">
+            <input type="number" class="phase-progress w-full bg-maple-darkBlue/50 border border-maple-purple/50 rounded-l-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maple-gold" placeholder="已完成" min="0" max="1000">
+            <span class="bg-maple-purple px-3 py-2 rounded-r-lg text-sm">/1000</span>
+          </div>
+          <div class="w-full bg-gray-700/50 rounded-full h-2.5">
+            <div class="phase-bar bg-maple-purple h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        
+        <div class="phase-card bg-maple-purple/20 rounded-lg p-4 card-hover" data-phase="6" data-required="1000">
+          <h3 class="font-semibold text-purple-300 mb-2">阶段6：威尔</h3>
+          <div class="text-sm text-gray-400 mb-3">需求：1000能量</div>
+          <div class="flex items-center mb-2">
+            <input type="number" class="phase-progress w-full bg-maple-darkBlue/50 border border-maple-purple/50 rounded-l-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maple-gold" placeholder="已完成" min="0" max="1000">
+            <span class="bg-maple-purple px-3 py-2 rounded-r-lg text-sm">/1000</span>
+          </div>
+          <div class="w-full bg-gray-700/50 rounded-full h-2.5">
+            <div class="phase-bar bg-maple-purple h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        
+        <div class="phase-card bg-maple-purple/20 rounded-lg p-4 card-hover" data-phase="7" data-required="1000">
+          <h3 class="font-semibold text-purple-300 mb-2">阶段7：露西德</h3>
+          <div class="text-sm text-gray-400 mb-3">需求：1000能量</div>
+          <div class="flex items-center mb-2">
+            <input type="number" class="phase-progress w-full bg-maple-darkBlue/50 border border-maple-purple/50 rounded-l-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maple-gold" placeholder="已完成" min="0" max="1000">
+            <span class="bg-maple-purple px-3 py-2 rounded-r-lg text-sm">/1000</span>
+          </div>
+          <div class="w-full bg-gray-700/50 rounded-full h-2.5">
+            <div class="phase-bar bg-maple-purple h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        
+        <div class="phase-card bg-maple-pink/20 rounded-lg p-4 card-hover" data-phase="8" data-required="1000">
+          <h3 class="font-semibold text-pink-300 mb-2">阶段8：真希拉</h3>
+          <div class="text-sm text-gray-400 mb-3">需求：1000能量</div>
+          <div class="flex items-center mb-2">
+            <input type="number" class="phase-progress w-full bg-maple-darkBlue/50 border border-maple-pink/50 rounded-l-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maple-gold" placeholder="已完成" min="0" max="1000">
+            <span class="bg-maple-pink px-3 py-2 rounded-r-lg text-sm">/1000</span>
+          </div>
+          <div class="w-full bg-gray-700/50 rounded-full h-2.5">
+            <div class="phase-bar bg-maple-pink h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 总体进度 -->
+      <div class="bg-maple-darkBlue/50 rounded-lg p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-3">
+          <h3 class="text-xl font-semibold text-maple-gold mb-2 md:mb-0">总体进度</h3>
+          <div class="text-right">
+            <span id="totalCompleted" class="text-xl font-bold text-white">0</span>
+            <span class="text-gray-400"> / 6500 能量</span>
+            <div class="text-sm text-gray-500">已完成: <span id="completionPercentage">0%</span></div>
+          </div>
+        </div>
+        <div class="w-full bg-gray-700/50 rounded-full h-3 mb-2">
+          <div id="totalProgressBar" class="bg-gradient-to-r from-maple-green via-maple-purple to-maple-pink h-3 rounded-full transition-all duration-700" style="width: 0%"></div>
+        </div>
+        <div class="flex flex-wrap gap-4 text-sm">
+          <div class="flex items-center">
+            <span class="inline-block w-3 h-3 bg-maple-green rounded-full mr-2"></span>
+            <span>阶段 1-4</span>
+          </div>
+          <div class="flex items-center">
+            <span class="inline-block w-3 h-3 bg-maple-purple rounded-full mr-2"></span>
+            <span>阶段 5-7</span>
+          </div>
+          <div class="flex items-center">
+            <span class="inline-block w-3 h-3 bg-maple-pink rounded-full mr-2"></span>
+            <span>阶段 8</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 计算结果区域 -->
+    <section class="bg-glass rounded-xl p-6 mb-10 shadow-maple">
+      <h2 class="text-2xl font-bold text-maple-gold mb-6 flex items-center">
+        <i class="fa fa-calculator mr-3"></i>解封时间计算
+      </h2>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="bg-maple-blue/20 rounded-lg p-5 card-hover text-center">
+          <div class="text-gray-400 mb-2">每周可获取能量</div>
+          <div id="weeklyEnergy" class="text-3xl font-bold text-maple-gold">0</div>
+          <div class="text-sm text-gray-500 mt-1" id="energyModeNote">普通模式 ×1</div>
+        </div>
+        
+        <div class="bg-maple-purple/20 rounded-lg p-5 card-hover text-center">
+          <div class="text-gray-400 mb-2">老黑单次能量（可选）</div>
+          <div id="oldblackEnergy" class="text-3xl font-bold text-maple-pink">0</div>
+          <div class="text-sm text-gray-500 mt-1">每月可获取一次</div>
+        </div>
+        
+        <div class="bg-maple-pink/20 rounded-lg p-5 card-hover text-center">
+          <div class="text-gray-400 mb-2">剩余所需能量</div>
+          <div id="remainingEnergy" class="text-3xl font-bold text-white">6500</div>
+          <div class="text-sm text-gray-500 mt-1">距离完成还需</div>
+        </div>
+      </div>
+      
+      <div class="bg-maple-darkBlue/50 rounded-lg p-6 text-center">
+        <h3 class="text-xl font-semibold text-maple-gold mb-4">预计解封时间</h3>
+        <div id="estimatedWeeks" class="text-4xl font-bold text-white mb-2">-- 周</div>
+        <div class="text-gray-300 text-lg mb-6">
+          （约 <span id="estimatedMonths" class="text-maple-gold font-semibold">--</span> 个月）
+        </div>
+        
+        <!-- 本地时间预测 -->
+        <div id="estimatedDateContainer" class="date-highlight">
+          <i class="fa fa-calendar-check-o text-maple-gold mr-2"></i>
+          <span class="text-gray-300">预计解封日期：</span>
+          <span id="estimatedDate" class="text-white font-semibold">--</span>
+        </div>
+        
+        <div class="text-gray-400 text-sm mt-6">
+          <span id="timeExplanation">请配置BOSS挑战和进度信息</span>
+        </div>
+      </div>
+      
+      <div class="mt-8 text-center">
+        <button id="calculateBtn" class="bg-maple-gold hover:bg-maple-gold/80 text-maple-darkBlue font-bold py-3 px-8 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+          <i class="fa fa-refresh mr-2"></i>重新计算
+        </button>
+        <button id="resetBtn" class="bg-gray-700 hover:bg-gray-600 text-white font-medium py-3 px-6 rounded-full shadow-md transition-all duration-300 ml-4">
+          <i class="fa fa-undo mr-2"></i>重置所有设置
+        </button>
+      </div>
+    </section>
+    
+    <!-- 说明区域 -->
+    <section class="bg-glass rounded-xl p-6 shadow-maple">
+      <h2 class="text-2xl font-bold text-maple-gold mb-4 flex items-center">
+        <i class="fa fa-info-circle mr-3"></i>使用说明
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-gray-300">
+        <div>
+          <h3 class="text-lg font-semibold text-blue-300 mb-2">基础规则</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>每个BOSS组（按基础名称）每周只能选择一个难度挑战</li>
+            <li>组队人数最多6人，能量按向下取整方式平均分配</li>
+            <li>加速解封模式下，所有能量获取为普通模式的3倍</li>
+            <li>老黑重置时间为1个月，每月可挑战一次，能量单独计算</li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="text-lg font-semibold text-purple-300 mb-2">计算逻辑</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>每周能量 = Σ(选中BOSS能量 × 模式倍数 ÷ 组队人数)，向下取整</li>
+            <li>老黑能量 = 600 × 模式倍数 ÷ 组队人数，向下取整（每月一次）</li>
+            <li>预计时间 = 综合考虑每周稳定收益和老黑每月额外收益</li>
+            <li>阶段进度输入值不能超过该阶段所需能量</li>
+            <li>解封日期基于当前本地时间 + 预计周数计算</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    
+    <!-- 页脚 -->
+    <footer class="mt-12 text-center text-gray-500 text-sm">
+      <p>© 2025 冒险岛创世解封计算器 | 数据基于游戏当前版本，如有更新请重新核对</p>
+      <p class="mt-1">当前本地时间：<span id="currentLocalTime" class="text-gray-400">--</span></p>
+    </footer>
+  </div>
+  
+  <script>
+    // BOSS数据定义
+    const bossData = [
+      { group: '45', name: 'N45', energy: 10, reset: '7天', difficulty: 'normal', groupOrder: 1 },
+      { group: '45', name: 'H45', energy: 50, reset: '7天', difficulty: 'hard', groupOrder: 2 },
+      { group: '大米', name: 'N大米', energy: 10, reset: '7天', difficulty: 'normal', groupOrder: 1 },
+      { group: '大米', name: 'H大米', energy: 50, reset: '7天', difficulty: 'hard', groupOrder: 2 },
+      { group: '露西德', name: 'E露西德', energy: 15, reset: '7天', difficulty: 'easy', groupOrder: 1 },
+      { group: '露西德', name: 'N露西德', energy: 20, reset: '7天', difficulty: 'normal', groupOrder: 2 },
+      { group: '露西德', name: 'H露西德', energy: 65, reset: '7天', difficulty: 'hard', groupOrder: 3 },
+      { group: '威尔', name: 'E威尔', energy: 15, reset: '7天', difficulty: 'easy', groupOrder: 1 },
+      { group: '威尔', name: 'N威尔', energy: 25, reset: '7天', difficulty: 'normal', groupOrder: 2 },
+      { group: '威尔', name: 'H威尔', energy: 75, reset: '7天', difficulty: 'hard', groupOrder: 3 },
+      { group: '大眼', name: 'N大眼', energy: 20, reset: '7天', difficulty: 'normal', groupOrder: 1 },
+      { group: '大眼', name: 'H大眼', energy: 65, reset: '7天', difficulty: 'hard', groupOrder: 2 },
+      { group: '希拉', name: 'N希拉', energy: 45, reset: '7天', difficulty: 'normal', groupOrder: 1 },
+      { group: '希拉', name: 'H希拉', energy: 90, reset: '7天', difficulty: 'hard', groupOrder: 2 },
+      { group: '队长', name: 'N队长', energy: 25, reset: '7天', difficulty: 'normal', groupOrder: 1 },
+      { group: '队长', name: 'H队长', energy: 75, reset: '7天', difficulty: 'hard', groupOrder: 2 },
+      { group: '老黑', name: '老黑', energy: 600, reset: '一个月', difficulty: 'hard', groupOrder: 1 }
+    ];
+    
+    // 全局状态
+    let appState = {
+      mode: 'normal', // normal 或 accelerated
+      partySizes: {}, // 存储每个BOSS的组队人数
+      selectedBosses: new Set(), // 存储选中的BOSS ID
+      phaseProgress: {} // 存储每个阶段的进度
+    };
+    
+    // 初始化页面
+    document.addEventListener('DOMContentLoaded', () => {
+      // 初始化BOSS表格
+      renderBossTable();
+      
+      // 初始化阶段进度
+      initPhaseProgress();
+      
+      // 绑定事件监听
+      bindEventListeners();
+      
+      // 更新当前本地时间
+      updateCurrentLocalTime();
+      // 每分钟更新一次当前时间
+      setInterval(updateCurrentLocalTime, 60000);
+      
+      // 初始计算
+      calculateAll();
+    });
+    
+    // 格式化日期显示
+    function formatDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const weekDays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const weekDay = weekDays[date.getDay()];
+      
+      return `${year}-${month}-${day} ${weekDay}`;
+    }
+    
+    // 更新当前本地时间显示
+    function updateCurrentLocalTime() {
+      const now = new Date();
+      const formattedTime = formatDate(now);
+      document.getElementById('currentLocalTime').textContent = formattedTime;
+    }
+    
+    // 计算未来日期
+    function calculateFutureDate(weeks) {
+      const now = new Date();
+      const futureDate = new Date(now);
+      futureDate.setDate(now.getDate() + weeks * 7);
+      return futureDate;
+    }
+    
+    // 渲染BOSS表格
+    function renderBossTable() {
+      const tableBody = document.getElementById('bossTableBody');
+      tableBody.innerHTML = '';
+      
+      // 按组分组并排序
+      const groupedBosses = {};
+      bossData.forEach(boss => {
+        if (!groupedBosses[boss.group]) {
+          groupedBosses[boss.group] = [];
+        }
+        groupedBosses[boss.group].push(boss);
+      });
+      
+      // 对每个组内的BOSS按难度排序
+      Object.keys(groupedBosses).forEach(group => {
+        groupedBosses[group].sort((a, b) => a.groupOrder - b.groupOrder);
+      });
+      
+      // 渲染每组BOSS
+      Object.keys(groupedBosses).forEach(group => {
+        const bosses = groupedBosses[group];
+        
+        // 创建组行
+        const groupRow = document.createElement('tr');
+        groupRow.className = 'border-b border-maple-blue/20';
+        
+        // 组标题单元格（跨列）
+        const groupCell = document.createElement('td');
+        groupCell.className = 'p-4 font-bold text-maple-gold';
+        groupCell.colSpan = 6;
+        groupCell.innerHTML = `<i class="fa fa-folder-open mr-2"></i>${group} 系列BOSS`;
+        groupRow.appendChild(groupCell);
+        tableBody.appendChild(groupRow);
+        
+        // 渲染该组的每个BOSS
+        bosses.forEach((boss, index) => {
+          const bossRow = document.createElement('tr');
+          const isOldBlack = boss.name === '老黑';
+          bossRow.className = `border-b border-maple-blue/10 hover:bg-maple-blue/10 transition-colors ${isOldBlack ? 'bg-maple-purple/10' : ''}`;
+          bossRow.dataset.bossId = boss.name;
+          bossRow.dataset.group = group;
+          bossRow.dataset.energy = boss.energy;
+          bossRow.dataset.reset = boss.reset;
+          
+          // 难度颜色映射
+          const difficultyColors = {
+            easy: 'bg-easy/20 text-easy border-easy/30',
+            normal: 'bg-normal/20 text-normal border-normal/30',
+            hard: 'bg-hard/20 text-hard border-hard/30'
+          };
+          
+          // 难度标签
+          const difficultyLabels = {
+            easy: 'E (简单)',
+            normal: 'N (普通)',
+            hard: 'H (困难)'
+          };
+          
+          // 默认组队人数
+          appState.partySizes[boss.name] = appState.partySizes[boss.name] || 1;
+          
+          // 计算单次能量（包含模式倍数和组队人数）
+          const multiplier = appState.mode === 'normal' ? 1 : 3;
+          const partySize = appState.partySizes[boss.name] || 1;
+          const singleEnergy = Math.floor(boss.energy * multiplier / partySize);
+          
+          // 创建单元格
+          bossRow.innerHTML = `
+            <td class="p-4 ${isOldBlack ? 'boss-oldblack' : ''}">
+              <span class="inline-block px-2 py-1 rounded text-xs font-medium ${difficultyColors[boss.difficulty]} border">
+                ${difficultyLabels[boss.difficulty]}
+              </span>
+              <span class="ml-2">${boss.name}</span>
+              ${isOldBlack ? '<i class="fa fa-exclamation-circle text-maple-pink ml-1" title="每月刷新一次"></i>' : ''}
+            </td>
+            <td class="p-4">${boss.energy}</td>
+            <td class="p-4">${boss.reset}</td>
+            <td class="p-4">
+              <label class="inline-flex items-center">
+                <input type="radio" name="bossGroup_${group}" value="${boss.name}" 
+                       class="boss-selector accent-maple-gold" 
+                       ${appState.selectedBosses.has(boss.name) ? 'checked' : ''}>
+                <span class="ml-2">选择挑战</span>
+              </label>
+            </td>
+            <td class="p-4">
+              <select class="party-size-select bg-maple-darkBlue/50 border border-maple-blue/50 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maple-gold"
+                      data-boss="${boss.name}">
+                ${[1, 2, 3, 4, 5, 6].map(num => `
+                  <option value="${num}" ${appState.partySizes[boss.name] === num ? 'selected' : ''}>
+                    ${num}人
+                  </option>
+                `).join('')}
+              </select>
+            </td>
+            <td class="p-4 text-center">
+              <span class="energy-result text-maple-gold font-medium ${isOldBlack ? 'text-maple-pink' : ''}">${singleEnergy}</span>
+            </td>
+          `;
+          
+          tableBody.appendChild(bossRow);
+        });
+      });
+    }
+    
+    // 初始化阶段进度
+    function initPhaseProgress() {
+      const phaseCards = document.querySelectorAll('.phase-card');
+      phaseCards.forEach(card => {
+        const phase = card.dataset.phase;
+        const progressInput = card.querySelector('.phase-progress');
+        
+        // 初始化状态
+        appState.phaseProgress[phase] = 0;
+        
+        // 设置默认值
+        progressInput.value = '';
+        
+        // 更新进度条
+        updatePhaseProgress(phase, 0);
+      });
+      
+      // 更新总体进度
+      updateTotalProgress();
+    }
+    
+    // 绑定事件监听
+    function bindEventListeners() {
+      // 模式切换
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mode-btn').forEach(b => {
+            b.classList.remove('bg-maple-blue', 'text-white', 'active');
+            b.classList.add('bg-transparent', 'text-gray-300');
+          });
+          
+          btn.classList.remove('bg-transparent', 'text-gray-300');
+          btn.classList.add('bg-maple-blue', 'text-white', 'active');
+          
+          appState.mode = btn.id === 'normalMode' ? 'normal' : 'accelerated';
+          
+          // 更新模式说明
+          document.getElementById('energyModeNote').textContent = 
+            appState.mode === 'normal' ? '普通模式 ×1' : '加速模式 ×3';
+          
+          calculateAll();
+        });
+      });
+      
+      // BOSS选择
+      document.addEventListener('change', (e) => {
+        if (e.target.classList.contains('boss-selector')) {
+          const bossId = e.target.value;
+          const group = e.target.name.split('_')[1];
+          
+          // 清除同组其他选中状态
+          document.querySelectorAll(`input[name="bossGroup_${group}"]`).forEach(radio => {
+            if (radio.value !== bossId) {
+              appState.selectedBosses.delete(radio.value);
+            }
+          });
+          
+          // 更新当前选中状态
+          if (e.target.checked) {
+            appState.selectedBosses.add(bossId);
+          } else {
+            appState.selectedBosses.delete(bossId);
+          }
+          
+          calculateAll();
+        }
+      });
+      
+      // 组队人数选择
+      document.addEventListener('change', (e) => {
+        if (e.target.classList.contains('party-size-select')) {
+          const bossId = e.target.dataset.boss;
+          const partySize = parseInt(e.target.value);
+          appState.partySizes[bossId] = partySize;
+          calculateAll();
+        }
+      });
+      
+      // 阶段进度输入
+      document.addEventListener('input', (e) => {
+        if (e.target.classList.contains('phase-progress')) {
+          const card = e.target.closest('.phase-card');
+          const phase = card.dataset.phase;
+          const required = parseInt(card.dataset.required);
+          let value = parseInt(e.target.value) || 0;
+          
+          // 限制最大值和最小值
+          value = Math.max(0, Math.min(required, value));
+          e.target.value = value || '';
+          
+          // 更新状态
+          appState.phaseProgress[phase] = value;
+          
+          // 更新进度条
+          updatePhaseProgress(phase, value);
+          
+          // 更新总体进度和计算结果
+          updateTotalProgress();
+          calculateAll();
+        }
+      });
+      
+      // 快速设置按钮
+      document.querySelectorAll('.quick-set-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.type;
+          const value = btn.dataset.value;
+          
+          if (type === 'party') {
+            // 快速设置组队人数
+            const partySize = parseInt(value);
+            document.querySelectorAll('.party-size-select').forEach(select => {
+              select.value = partySize;
+              appState.partySizes[select.dataset.boss] = partySize;
+            });
+          } else if (type === 'difficulty') {
+            // 快速设置难度
+            if (value === 'reset') {
+              // 重置所有选择
+              appState.selectedBosses.clear();
+              document.querySelectorAll('.boss-selector').forEach(radio => {
+                radio.checked = false;
+              });
+            } else {
+              // 选择对应难度的BOSS
+              appState.selectedBosses.clear();
+              
+              // 难度映射
+              const difficultyMap = {
+                easy: 'E',
+                normal: 'N',
+                hard: 'H'
+              };
+              
+              const prefix = difficultyMap[value];
+              
+              // 为每个组选择对应难度的BOSS
+              const groups = new Set(bossData.map(boss => boss.group));
+              groups.forEach(group => {
+                // 查找该组对应难度的BOSS
+                const bossToSelect = bossData.find(boss => 
+                  boss.group === group && boss.name.startsWith(prefix)
+                );
+                
+                if (bossToSelect) {
+                  appState.selectedBosses.add(bossToSelect.name);
+                  const radio = document.querySelector(`input[name="bossGroup_${group}"][value="${bossToSelect.name}"]`);
+                  if (radio) radio.checked = true;
+                }
+              });
+            }
+          }
+          
+          calculateAll();
+        });
+      });
+      
+      // 重新计算按钮
+      document.getElementById('calculateBtn').addEventListener('click', calculateAll);
+      
+      // 重置按钮
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        // 重置状态
+        appState = {
+          mode: 'normal',
+          partySizes: {},
+          selectedBosses: new Set(),
+          phaseProgress: {}
+        };
+        
+        // 重置模式按钮
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.classList.remove('bg-maple-blue', 'text-white', 'active');
+          btn.classList.add('bg-transparent', 'text-gray-300');
+        });
+        document.getElementById('normalMode').classList.remove('bg-transparent', 'text-gray-300');
+        document.getElementById('normalMode').classList.add('bg-maple-blue', 'text-white', 'active');
+        
+        // 更新模式说明
+        document.getElementById('energyModeNote').textContent = '普通模式 ×1';
+        
+        // 重新渲染页面
+        renderBossTable();
+        initPhaseProgress();
+        calculateAll();
+      });
+    }
+    
+    // 更新阶段进度条
+    function updatePhaseProgress(phase, value) {
+      const card = document.querySelector(`.phase-card[data-phase="${phase}"]`);
+      if (!card) return;
+      
+      const required = parseInt(card.dataset.required);
+      const progressBar = card.querySelector('.phase-bar');
+      const percentage = (value / required) * 100;
+      
+      progressBar.style.width = `${percentage}%`;
+    }
+    
+    // 更新总体进度
+    function updateTotalProgress() {
+      const phaseCards = document.querySelectorAll('.phase-card');
+      let totalCompleted = 0;
+      const totalRequired = 6500;
+      
+      phaseCards.forEach(card => {
+        const phase = card.dataset.phase;
+        totalCompleted += appState.phaseProgress[phase] || 0;
+      });
+      
+      // 更新显示
+      document.getElementById('totalCompleted').textContent = totalCompleted;
+      
+      const percentage = Math.round((totalCompleted / totalRequired) * 100);
+      document.getElementById('completionPercentage').textContent = `${percentage}%`;
+      document.getElementById('totalProgressBar').style.width = `${percentage}%`;
+      
+      // 更新剩余能量
+      const remainingEnergy = Math.max(0, totalRequired - totalCompleted);
+      document.getElementById('remainingEnergy').textContent = remainingEnergy;
+      
+      return { totalCompleted, remainingEnergy };
+    }
+    
+    // 计算每周能量（不含老黑）
+    function calculateWeeklyEnergy() {
+      let weeklyEnergy = 0;
+      const multiplier = appState.mode === 'normal' ? 1 : 3;
+      
+      appState.selectedBosses.forEach(bossId => {
+        // 跳过老黑，单独计算
+        if (bossId === '老黑') return;
+        
+        const boss = bossData.find(b => b.name === bossId);
+        if (!boss) return;
+        
+        const partySize = appState.partySizes[bossId] || 1;
+        const energy = Math.floor(boss.energy * multiplier / partySize);
+        
+        weeklyEnergy += energy;
+        
+        // 更新该行的能量显示
+        const row = document.querySelector(`tr[data-boss-id="${bossId}"]`);
+        if (row) {
+          const energyResult = row.querySelector('.energy-result');
+          if (energyResult) {
+            energyResult.textContent = energy;
+          }
+        }
+      });
+      
+      return weeklyEnergy;
+    }
+    
+    // 计算老黑能量（单次）
+    function calculateOldblackEnergy() {
+      const multiplier = appState.mode === 'normal' ? 1 : 3;
+      const boss = bossData.find(b => b.name === '老黑');
+      
+      if (!boss || !appState.selectedBosses.has('老黑')) {
+        // 更新老黑能量显示为0
+        const row = document.querySelector(`tr[data-boss-id="老黑"]`);
+        if (row) {
+          const energyResult = row.querySelector('.energy-result');
+          if (energyResult) {
+            energyResult.textContent = '0';
+          }
+        }
+        return 0;
+      }
+      
+      const partySize = appState.partySizes['老黑'] || 1;
+      const energy = Math.floor(boss.energy * multiplier / partySize);
+      
+      // 更新老黑能量显示
+      const row = document.querySelector(`tr[data-boss-id="老黑"]`);
+      if (row) {
+        const energyResult = row.querySelector('.energy-result');
+        if (energyResult) {
+          energyResult.textContent = energy;
+        }
+      }
+      
+      return energy;
+    }
+    
+    // 计算预计时间（按周显示）
+    function calculateEstimatedTime(weeklyEnergy, oldblackEnergy, remainingEnergy) {
+      if (remainingEnergy <= 0) {
+        return {
+          weeks: 0,
+          months: 0,
+          date: new Date(),
+          explanation: '当前进度已满足创世解封所有需求'
+        };
+      }
+      
+      if (weeklyEnergy <= 0 && oldblackEnergy <= 0) {
+        return {
+          weeks: '--',
+          months: '--',
+          date: null,
+          explanation: '请选择至少一个BOSS进行挑战配置'
+        };
+      }
+      
+      // 基础时间（不考虑老黑）
+      const baseWeeks = Math.ceil(remainingEnergy / weeklyEnergy) || 0;
+      
+      // 如果选择了老黑，计算加速效果
+      if (oldblackEnergy > 0) {
+        // 每月额外获得的能量
+        const monthlyExtra = oldblackEnergy;
+        // 每月周数
+        const weeksPerMonth = 4;
+        
+        // 计算在考虑老黑的情况下需要的时间
+        // 公式：总能量 = 每周能量 × 周数 + 老黑能量 × 月数
+        // 月数 = Math.floor(周数 / 4)
+        
+        let estimatedWeeks = baseWeeks;
+        let totalEnergy = 0;
+        
+        // 迭代计算直到能量足够
+        while (totalEnergy < remainingEnergy) {
+          const months = Math.floor(estimatedWeeks / weeksPerMonth);
+          totalEnergy = weeklyEnergy * estimatedWeeks + oldblackEnergy * months;
+          
+          if (totalEnergy < remainingEnergy) {
+            estimatedWeeks++;
+          }
+        }
+        
+        // 计算月份（保留一位小数）
+        const estimatedMonths = (estimatedWeeks / weeksPerMonth).toFixed(1);
+        // 计算未来日期
+        const estimatedDate = calculateFutureDate(estimatedWeeks);
+        
+        const explanation = `每周稳定获得${weeklyEnergy}能量，每月额外获得${oldblackEnergy}能量（老黑），综合计算所需时间`;
+        
+        return {
+          weeks: estimatedWeeks,
+          months: estimatedMonths,
+          date: estimatedDate,
+          explanation: explanation
+        };
+      } else {
+        // 不考虑老黑的情况
+        const estimatedMonths = (baseWeeks / 4).toFixed(1);
+        const estimatedDate = calculateFutureDate(baseWeeks);
+        
+        const explanation = `每周稳定获得${weeklyEnergy}能量，不包含老黑额外收益`;
+        
+        return {
+          weeks: baseWeeks,
+          months: estimatedMonths,
+          date: estimatedDate,
+          explanation: explanation
+        };
+      }
+    }
+    
+    // 计算所有数据
+    function calculateAll() {
+      // 更新总体进度
+      const { remainingEnergy } = updateTotalProgress();
+      
+      // 计算每周能量（不含老黑）
+      const weeklyEnergy = calculateWeeklyEnergy();
+      document.getElementById('weeklyEnergy').textContent = weeklyEnergy;
+      
+      // 计算老黑能量（单次）
+      const oldblackEnergy = calculateOldblackEnergy();
+      document.getElementById('oldblackEnergy').textContent = oldblackEnergy;
+      
+      // 计算预计时间
+      const { weeks, months, date, explanation } = calculateEstimatedTime(weeklyEnergy, oldblackEnergy, remainingEnergy);
+      
+      // 更新显示
+      if (weeks === '--') {
+        document.getElementById('estimatedWeeks').textContent = '-- 周';
+        document.getElementById('estimatedMonths').textContent = '--';
+        document.getElementById('estimatedDate').textContent = '--';
+      } else if (weeks === 0) {
+        document.getElementById('estimatedWeeks').textContent = '0 周';
+        document.getElementById('estimatedMonths').textContent = '0.0';
+        document.getElementById('estimatedDate').textContent = formatDate(date);
+      } else {
+        document.getElementById('estimatedWeeks').textContent = `${weeks} 周`;
+        document.getElementById('estimatedMonths').textContent = months;
+        
+        if (date) {
+          document.getElementById('estimatedDate').textContent = formatDate(date);
+        } else {
+          document.getElementById('estimatedDate').textContent = '--';
+        }
+      }
+      
+      document.getElementById('timeExplanation').textContent = explanation;
+    }
+  </script>
+</body>
+</html>
